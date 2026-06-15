@@ -2,7 +2,7 @@
 'use client'
 
 import { useState } from 'react'
-import { supabase } from '../../../supabaseClient'
+import { supabase } from '../../supabaseClient'
 import { useRouter } from 'next/navigation'
 
 export default function LoginPage() {
@@ -18,25 +18,19 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    if (isSignUp) {
-      // Sign Up
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      })
-      if (error) setError(error.message)
-      else {
+    try {
+      if (isSignUp) {
+        const { error } = await supabase.auth.signUp({ email, password })
+        if (error) throw error
         alert('Check your email for the confirmation link!')
         setIsSignUp(false)
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error) throw error
+        router.push('/dashboard')
       }
-    } else {
-      // Sign In
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-      if (error) setError(error.message)
-      else router.push('/dashboard')
+    } catch (err: any) {
+      setError(err.message)
     }
     setLoading(false)
   }
@@ -49,9 +43,6 @@ export default function LoginPage() {
           <h2 className="text-3xl font-bold tracking-tight text-gray-900">
             {isSignUp ? 'Join Alumni Portal' : 'Welcome Back'}
           </h2>
-          <p className="mt-2 text-sm text-gray-600">
-            {isSignUp ? 'Create your account' : 'Sign in to connect'}
-          </p>
         </div>
 
         <form className="mt-8 space-y-6 bg-white p-8 shadow-sm rounded-xl border border-gray-100" onSubmit={handleAuth}>
@@ -89,7 +80,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
           >
             {loading ? 'Loading...' : isSignUp ? 'Sign Up' : 'Sign In'}
           </button>
