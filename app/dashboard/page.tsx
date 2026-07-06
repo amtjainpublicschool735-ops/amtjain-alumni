@@ -1,76 +1,167 @@
-// app/dashboard/page.tsx
-import Link from 'next/link'
+'use client'
 
-export default function Dashboard() {
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabaseClient'
+import Sidebar from '@/components/Sidebar'
+import Navbar from '@/components/Navbar'
+
+export default function DashboardPage() {
+  const [alumniCount, setAlumniCount] = useState(0)
+  const [eventCount, setEventCount] = useState(0)
+  const [announcementCount, setAnnouncementCount] = useState(0)
+
+  const [announcements, setAnnouncements] = useState<any[]>([])
+  const [events, setEvents] = useState<any[]>([])
+
+  useEffect(() => {
+    loadDashboard()
+  }, [])
+
+  async function loadDashboard() {
+    const { count: alumni } = await supabase
+      .from('profiles')
+      .select('*', { count: 'exact', head: true })
+
+    const { count: eventsCount } = await supabase
+      .from('events')
+      .select('*', { count: 'exact', head: true })
+
+    const { count: announcementsCount } = await supabase
+      .from('announcements')
+      .select('*', { count: 'exact', head: true })
+
+    setAlumniCount(alumni || 0)
+    setEventCount(eventsCount || 0)
+    setAnnouncementCount(announcementsCount || 0)
+
+    const { data: latestAnnouncements } = await supabase
+      .from('announcements')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(5)
+
+    if (latestAnnouncements) {
+      setAnnouncements(latestAnnouncements)
+    }
+
+    const { data: upcomingEvents } = await supabase
+      .from('events')
+      .select('*')
+      .order('event_date', { ascending: true })
+      .limit(5)
+
+    if (upcomingEvents) {
+      setEvents(upcomingEvents)
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Navbar */}
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex items-center">
-              <h1 className="text-xl font-bold text-indigo-600">Alumni Portal</h1>
+    <div className="flex min-h-screen bg-gray-100">
+      <Sidebar />
+
+      <div className="flex-1">
+        <Navbar />
+
+        <div className="p-8">
+
+          <h1 className="text-3xl font-bold mb-8">
+            Alumni Dashboard
+          </h1>
+
+          {/* Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+
+            <div className="bg-white rounded-xl shadow p-6">
+              <h2 className="text-4xl font-bold text-indigo-600">
+                {alumniCount}
+              </h2>
+              <p className="text-gray-600 mt-2">
+                Total Alumni
+              </p>
             </div>
-            <div className="flex items-center">
-              <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">Sign Out</Link>
+
+            <div className="bg-white rounded-xl shadow p-6">
+              <h2 className="text-4xl font-bold text-green-600">
+                {eventCount}
+              </h2>
+              <p className="text-gray-600 mt-2">
+                Events
+              </p>
             </div>
+
+            <div className="bg-white rounded-xl shadow p-6">
+              <h2 className="text-4xl font-bold text-orange-600">
+                {announcementCount}
+              </h2>
+              <p className="text-gray-600 mt-2">
+                Announcements
+              </p>
+            </div>
+
           </div>
+
+          <div className="grid lg:grid-cols-2 gap-8">
+
+            {/* Announcements */}
+            <div className="bg-white rounded-xl shadow p-6">
+
+              <h2 className="text-2xl font-bold mb-4">
+                Recent Announcements
+              </h2>
+
+              <div className="space-y-4">
+                {announcements.map((announcement) => (
+                  <div
+                    key={announcement.id}
+                    className="border-b pb-3"
+                  >
+                    <h3 className="font-semibold">
+                      {announcement.title}
+                    </h3>
+
+                    <p className="text-gray-600 text-sm">
+                      {announcement.content}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+            </div>
+
+            {/* Events */}
+            <div className="bg-white rounded-xl shadow p-6">
+
+              <h2 className="text-2xl font-bold mb-4">
+                Upcoming Events
+              </h2>
+
+              <div className="space-y-4">
+                {events.map((event) => (
+                  <div
+                    key={event.id}
+                    className="border-b pb-3"
+                  >
+                    <h3 className="font-semibold">
+                      {event.title}
+                    </h3>
+
+                    <p className="text-indigo-600 text-sm">
+                      {event.event_date}
+                    </p>
+
+                    <p className="text-gray-600 text-sm">
+                      {event.location}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+            </div>
+
+          </div>
+
         </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <div className="px-4 py-6 sm:px-0">
-          
-          {/* Welcome Card */}
-          <div className="bg-white overflow-hidden shadow rounded-lg mb-6">
-            <div className="p-5">
-              <h3 className="text-lg font-medium text-gray-900">Welcome to Alumni Portal</h3>
-              <p className="mt-1 text-sm text-gray-500">You are successfully logged in!</p>
-            </div>
-          </div>
-
-          {/* Alumni Directory */}
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Alumni Directory</h2>
-          
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            
-            <div className="bg-white overflow-hidden shadow rounded-lg p-5">
-              <div className="flex items-center">
-                <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold">JS</div>
-                <div className="ml-4">
-                  <h3 className="text-sm font-medium text-gray-900">John Smith</h3>
-                  <p className="text-xs text-gray-500">Class of 2020</p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm text-gray-500">Software Engineer at Google</p>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg p-5">
-              <div className="flex items-center">
-                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-bold">EW</div>
-                <div className="ml-4">
-                  <h3 className="text-sm font-medium text-gray-900">Emily Wilson</h3>
-                  <p className="text-xs text-gray-500">Class of 2021</p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm text-gray-500">Data Analyst at Amazon</p>
-            </div>
-
-            <div className="bg-white overflow-hidden shadow rounded-lg p-5">
-              <div className="flex items-center">
-                <div className="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold">MJ</div>
-                <div className="ml-4">
-                  <h3 className="text-sm font-medium text-gray-900">Michael Jordan</h3>
-                  <p className="text-xs text-gray-500">Class of 2019</p>
-                </div>
-              </div>
-              <p className="mt-4 text-sm text-gray-500">Product Manager at Microsoft</p>
-            </div>
-
-          </div>
-        </div>
-      </main>
+      </div>
     </div>
   )
 }
